@@ -11,6 +11,18 @@ use crate::{PruneCheckpoint, PruneMode, PruneSegment, ReceiptsLogPruneConfig};
 ///    unwind is required.
 pub const MINIMUM_PRUNING_DISTANCE: u64 = 32 * 2 + 10_000;
 
+/// Minimum distance from the tip necessary for the node to work correctly:
+/// 1. Minimum 2 epochs (32 blocks per epoch) required to handle any reorg according to the
+///    consensus protocol.
+/// 2. Another 10k blocks to have a room for maneuver in case when things go wrong and a manual
+///    unwind is required.
+pub const MINIMUM_UNWIND_SAFE_DISTANCE: u64 = 32 * 2 + 10_000;
+
+/// Minimum blocks to retain for receipts and bodies to ensure reorg safety.
+/// This prevents pruning data that may be needed when handling chain reorganizations,
+/// specifically when `canonical_block_by_hash` needs to reconstruct `ExecutedBlock` from disk.
+pub const MINIMUM_DISTANCE: u64 = 64;
+
 /// Type of history that can be pruned
 #[derive(Debug, Error, PartialEq, Eq, Clone)]
 pub enum UnwindTargetPrunedError {
@@ -150,7 +162,7 @@ impl PruneModes {
                             target_block,
                             history_type: history_type.clone(),
                             limit: *limit,
-                        })
+                        });
                     }
                 }
             }
